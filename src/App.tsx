@@ -50,6 +50,7 @@ export default function App() {
             Zerar Tudo
           </button>
         </div>
+        <p className="mt-4 text-center text-xs text-slate-600">Desenvolvido por Alcides Vieira Junior</p>
       </footer>
 
       {ganhou && (
