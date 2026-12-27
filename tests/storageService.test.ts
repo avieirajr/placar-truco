@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 import { carregarPlacar, salvarPlacar } from '../src/services/storageService.ts'
-import { PLACAR_INICIAL, pontuar } from '../src/utils/placar.ts'
+import { PLACAR_INICIAL, mudarFoto, pontuar } from '../src/utils/placar.ts'
 
 const dados = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', {
@@ -16,6 +16,10 @@ test('recupera o placar salvo', () => {
   const placar = pontuar(PLACAR_INICIAL, 'nos', 3)
   salvarPlacar(placar)
   assert.deepEqual(carregarPlacar(), placar)
+
+  const comFoto = mudarFoto(placar, 'eles', 'data:image/jpeg;base64,AA')
+  salvarPlacar(comFoto)
+  assert.deepEqual(carregarPlacar(), comFoto)
 })
 
 test('começa do zero sem dados ou com dados inválidos', () => {

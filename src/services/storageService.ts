@@ -7,7 +7,8 @@ function timeValido(time: Time | undefined): boolean {
   return (
     typeof time?.nome === 'string' &&
     Number.isInteger(time.pontos) && time.pontos >= 0 && time.pontos <= PONTOS_VITORIA &&
-    Number.isInteger(time.vitorias) && time.vitorias >= 0
+    Number.isInteger(time.vitorias) && time.vitorias >= 0 &&
+    (time.foto === undefined || (typeof time.foto === 'string' && time.foto.startsWith('data:image/')))
   )
 }
 

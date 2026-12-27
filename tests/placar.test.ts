@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { PLACAR_INICIAL, nomeDoTime, pontuar, renomear, vencedor, zerarPartida, zerarTudo } from '../src/utils/placar.ts'
+import { PLACAR_INICIAL, mudarFoto, nomeDoTime, pontuar, renomear, vencedor, zerarPartida, zerarTudo } from '../src/utils/placar.ts'
 
 test('mantém os pontos entre 0 e 12', () => {
   assert.equal(pontuar(PLACAR_INICIAL, 'nos', -1).nos.pontos, 0)
@@ -21,10 +21,13 @@ test('corrigir depois dos 12 desfaz a vitória', () => {
   assert.deepEqual([corrigido.nos.pontos, corrigido.nos.vitorias], [11, 0])
 })
 
-test('zerar partida mantém as vitórias; zerar tudo mantém só os nomes', () => {
+test('zerar partida mantém as vitórias; zerar tudo mantém só os nomes e as fotos', () => {
   const fim = pontuar(renomear(PLACAR_INICIAL, 'nos', 'Zé'), 'nos', 12)
   assert.deepEqual(zerarPartida(fim).nos, { nome: 'Zé', pontos: 0, vitorias: 1 })
   assert.deepEqual(zerarTudo(fim).nos, { nome: 'Zé', pontos: 0, vitorias: 0 })
+  const comFoto = mudarFoto(fim, 'nos', 'data:image/jpeg;base64,AA')
+  assert.equal(zerarPartida(comFoto).nos.foto, 'data:image/jpeg;base64,AA')
+  assert.equal(zerarTudo(comFoto).nos.foto, 'data:image/jpeg;base64,AA')
 })
 
 test('nome em branco volta ao padrão na exibição', () => {

@@ -32,11 +32,15 @@ export function renomear(placar: Placar, lado: Lado, nome: string): Placar {
   return { ...placar, [lado]: { ...placar[lado], nome } }
 }
 
+export function mudarFoto(placar: Placar, lado: Lado, foto?: string): Placar {
+  return { ...placar, [lado]: { ...placar[lado], foto } }
+}
+
 export function zerarPartida({ nos, eles }: Placar): Placar {
   return { nos: { ...nos, pontos: 0 }, eles: { ...eles, pontos: 0 } }
 }
 
-/** Mantém só os nomes. */
+/** Mantém só os nomes e as fotos. */
 export function zerarTudo({ nos, eles }: Placar): Placar {
   return { nos: { ...nos, pontos: 0, vitorias: 0 }, eles: { ...eles, pontos: 0, vitorias: 0 } }
 }
