@@ -1,68 +1,39 @@
-import { useEffect, useState } from 'react'
-import { CartaoTime } from './components/CartaoTime.tsx'
-import { ModalVitoria } from './components/ModalVitoria.tsx'
-import { carregarPlacar, salvarPlacar } from './services/storageService.ts'
-import type { Lado } from './types/placar.ts'
-import { mudarFoto, NOME_PADRAO, nomeDoTime, pontuar, renomear, vencedor, zerarPartida, zerarTudo } from './utils/placar.ts'
+import { useCallback, useEffect, useState } from 'react'
+import { TelaEntrada } from './components/TelaEntrada.tsx'
+import { TelaEspectador } from './components/TelaEspectador.tsx'
+import { TelaMarcador } from './components/TelaMarcador.tsx'
+import { carregarSessao, salvarSessao } from './services/storageService.ts'
+import type { Sessao } from './types/sala.ts'
+import { codigoValido, novaSessao } from './utils/sala.ts'
 
-const LADOS: Lado[] = ['nos', 'eles']
-const BOTAO_RODAPE = 'min-h-12 flex-1 rounded-full border border-white/25 bg-black/25 font-semibold transition active:scale-95 active:bg-black/40'
+function salaDaUrl(): string | null {
+  const codigo = new URLSearchParams(window.location.search).get('sala')
+  return codigoValido(codigo) ? codigo : null
+}
 
+/** Quem acompanha é definido pela URL; quem marca, pela sessão salva no aparelho. */
 export default function App() {
-  const [placar, setPlacar] = useState(carregarPlacar)
-  const ganhou = vencedor(placar)
+  const [sala, setSala] = useState(salaDaUrl)
+  const [sessao, setSessao] = useState(carregarSessao)
 
-  useEffect(() => salvarPlacar(placar), [placar])
+  useEffect(() => {
+    const aoNavegar = () => setSala(salaDaUrl())
+    window.addEventListener('popstate', aoNavegar)
+    return () => window.removeEventListener('popstate', aoNavegar)
+  }, [])
 
-  function confirmarZerarTudo() {
-    if (window.confirm('Zerar os pontos e as vitórias dos dois times?')) setPlacar(zerarTudo)
+  const mudarSessao = useCallback((nova: Sessao | null) => {
+    salvarSessao(nova)
+    setSessao(nova)
+  }, [])
+  const abrirSala = useCallback(() => mudarSessao(novaSessao()), [mudarSessao])
+
+  function irPara(codigo: string | null) {
+    window.history.pushState(null, '', codigo ? `/?sala=${codigo}` : '/')
+    setSala(codigo)
   }
 
-  return (
-    <div className="flex min-h-dvh flex-col">
-      <header className="px-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-4 text-center text-white md:px-8">
-        <div className="mx-auto max-w-4xl">
-          <h1 className="text-2xl font-semibold">Placar de Truco</h1>
-          <p className="text-white/80">Toque no nome do time para editar</p>
-        </div>
-      </header>
-
-      <main className="px-4 md:px-8">
-        <div className="mx-auto grid max-w-4xl grid-cols-2 gap-3 md:gap-4">
-          {LADOS.map((lado) => (
-            <CartaoTime
-              key={lado}
-              lado={lado}
-              time={placar[lado]}
-              nomePadrao={NOME_PADRAO[lado]}
-              aoPontuar={(delta) => setPlacar((atual) => pontuar(atual, lado, delta))}
-              aoRenomear={(nome) => setPlacar((atual) => renomear(atual, lado, nome))}
-              aoMudarFoto={(foto) => setPlacar((atual) => mudarFoto(atual, lado, foto))}
-            />
-          ))}
-        </div>
-      </main>
-
-      <footer className="mt-auto px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:px-8">
-        <div className="mx-auto flex max-w-4xl gap-3">
-          <button type="button" onClick={() => setPlacar(zerarPartida)} className={`${BOTAO_RODAPE} text-white`}>
-            Zerar Partida
-          </button>
-          <button type="button" onClick={confirmarZerarTudo} className={`${BOTAO_RODAPE} text-red-200`}>
-            Zerar Tudo
-          </button>
-        </div>
-        <p className="mt-4 text-center text-xs text-white/70">Desenvolvido por Alcides Vieira Junior</p>
-      </footer>
-
-      {ganhou && (
-        <ModalVitoria
-          nome={nomeDoTime(placar, ganhou)}
-          resultado={`${nomeDoTime(placar, 'nos')} ${placar.nos.pontos} x ${placar.eles.pontos} ${nomeDoTime(placar, 'eles')}`}
-          aoIniciarNova={() => setPlacar(zerarPartida)}
-          aoCorrigir={() => setPlacar((atual) => pontuar(atual, ganhou, -1))}
-        />
-      )}
-    </div>
-  )
+  if (sala) return <TelaEspectador key={sala} codigo={sala} aoSair={() => irPara(null)} />
+  if (sessao) return <TelaMarcador sessao={sessao} aoCodigoOcupado={abrirSala} aoSair={() => mudarSessao(null)} />
+  return <TelaEntrada aoMarcar={abrirSala} aoAcompanhar={irPara} />
 }

@@ -3,15 +3,28 @@ import { reduzirFoto } from '../utils/foto.ts'
 
 const OPCAO = 'flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full font-semibold transition active:scale-95'
 
+const MOLDURA =
+  'mx-auto flex size-16 items-center justify-center overflow-hidden rounded-full border-2 border-atencao bg-stone-200 text-2xl shadow-md sm:size-24'
+
 interface FotoTimeProps {
   foto?: string
   nome: string
-  aoMudar: (foto?: string) => void
+  /** Sem ele, a foto é só exibida. */
+  aoMudar?: (foto?: string) => void
 }
 
 export function FotoTime({ foto, nome, aoMudar }: FotoTimeProps) {
   const dialogo = useRef<HTMLDialogElement>(null)
   const [erro, setErro] = useState(false)
+
+  if (!aoMudar) {
+    return (
+      <div className={MOLDURA}>
+        {foto ? <img src={foto} alt={`Foto do time ${nome}`} className="size-full object-cover" /> : <span aria-hidden="true">👥</span>}
+      </div>
+    )
+  }
+  const mudar = aoMudar
 
   function abrir() {
     setErro(false)
@@ -23,7 +36,7 @@ export function FotoTime({ foto, nome, aoMudar }: FotoTimeProps) {
     const arquivo = campo.files?.[0]
     if (!arquivo) return
     try {
-      aoMudar(await reduzirFoto(arquivo))
+      mudar(await reduzirFoto(arquivo))
       dialogo.current?.close()
     } catch (falha) {
       console.warn('Não foi possível usar a foto.', falha)
@@ -34,7 +47,7 @@ export function FotoTime({ foto, nome, aoMudar }: FotoTimeProps) {
   }
 
   function remover() {
-    aoMudar(undefined)
+    mudar(undefined)
     dialogo.current?.close()
   }
 
@@ -44,7 +57,7 @@ export function FotoTime({ foto, nome, aoMudar }: FotoTimeProps) {
         type="button"
         onClick={abrir}
         aria-label={`${foto ? 'Trocar ou remover' : 'Adicionar'} foto do time ${nome}`}
-        className="mx-auto flex size-16 items-center justify-center overflow-hidden rounded-full border-2 border-atencao bg-stone-200 text-2xl shadow-md transition active:scale-95 sm:size-24"
+        className={`${MOLDURA} transition active:scale-95`}
       >
         {foto ? <img src={foto} alt="" className="size-full object-cover" /> : <span aria-hidden="true">📷</span>}
       </button>

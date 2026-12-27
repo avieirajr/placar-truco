@@ -1,6 +1,7 @@
 import type { Lado, Placar } from '../types/placar.ts'
 
 export const PONTOS_VITORIA = 12
+export const LADOS: Lado[] = ['nos', 'eles']
 export const NOME_PADRAO: Record<Lado, string> = { nos: 'Nós', eles: 'Eles' }
 
 export const PLACAR_INICIAL: Placar = {
@@ -10,6 +11,10 @@ export const PLACAR_INICIAL: Placar = {
 
 export function nomeDoTime(placar: Placar, lado: Lado): string {
   return placar[lado].nome.trim() || NOME_PADRAO[lado]
+}
+
+export function resultado(placar: Placar): string {
+  return `${nomeDoTime(placar, 'nos')} ${placar.nos.pontos} x ${placar.eles.pontos} ${nomeDoTime(placar, 'eles')}`
 }
 
 export function vencedor(placar: Placar): Lado | null {
