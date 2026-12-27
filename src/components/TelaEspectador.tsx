@@ -25,7 +25,7 @@ export function TelaEspectador({ codigo, aoSair }: { codigo: string; aoSair: () 
         const leitura = await buscarPlacar(codigo, versao)
         if (!ativo) return
         setEstado(leitura.estado)
-        if ('placar' in leitura && leitura.placar) {
+        if (leitura.estado === 'ao-vivo' && leitura.placar) {
           versao = leitura.versao
           setPlacar(leitura.placar)
         }
@@ -47,7 +47,7 @@ export function TelaEspectador({ codigo, aoSair }: { codigo: string; aoSair: () 
             <p className="text-sm text-white/80">
               Sala <strong className="text-lg text-atencao tabular-nums">{codigo}</strong>
             </p>
-            {estado !== 'nao-encontrada' && <Situacao conexao={estado} />}
+            {estado !== 'nao-encontrada' && estado !== 'local' && <Situacao conexao={estado} />}
           </div>
           <button type="button" onClick={aoSair} className="min-h-11 rounded-full border border-white/25 bg-black/25 px-4 text-sm font-medium transition active:scale-95">
             Sair
@@ -55,6 +55,11 @@ export function TelaEspectador({ codigo, aoSair }: { codigo: string; aoSair: () 
         </div>
       }
     >
+      {estado === 'local' && (
+        <p role="alert" className="mx-auto mb-4 max-w-sm rounded-2xl bg-carta p-4 text-center text-naipe-preto">
+          A sincronização na nuvem não está configurada neste site, por isso não dá para acompanhar salas.
+        </p>
+      )}
       {estado === 'nao-encontrada' && (
         <p role="alert" className="mx-auto mb-4 max-w-sm rounded-2xl bg-carta p-4 text-center text-naipe-preto">
           {placar ? 'Esta sala foi encerrada.' : 'Sala não encontrada. Confira o código com o marcador.'}

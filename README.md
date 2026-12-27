@@ -23,4 +23,4 @@ A Vercel detecta o Vite sozinha, por isso não há `vercel.json`.
 
 ## Sincronização
 
-Conecte um banco Upstash Redis ao projeto na Vercel (Storage) e refaça o deploy. A API usa `KV_REST_API_URL` e `KV_REST_API_TOKEN`, ou `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Sem elas, o app avisa "Só neste aparelho" e funciona com o `localStorage`. O `npm run dev` não serve a API, então sempre roda nesse modo.
+Conecte um banco Upstash Redis ao projeto na Vercel (Storage) e refaça o deploy. A API usa `KV_REST_API_URL` e `KV_REST_API_TOKEN`, ou `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`. Sem elas, o app mostra o erro ao criar a sala e oferece marcar só no aparelho, sem código. Para diagnosticar, abra `/api/sala/0000`: `nao-configurado` lista as variáveis que faltam; `nao-encontrada` indica que o Redis está ativo. O `npm run dev` não serve a API, então sempre roda nesse modo.

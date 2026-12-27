@@ -1,10 +1,11 @@
 import type { Placar } from '../types/placar.ts'
 import type { Sessao } from '../types/sala.ts'
-import { carregarPlacar, carregarSessao, placarValido } from './storageService.ts'
+import { novaSessao } from '../utils/sala.ts'
+import { placarValido } from './storageService.ts'
 
 export type Leitura =
-  | { estado: 'ao-vivo' | 'local'; versao?: number; placar?: Placar }
-  | { estado: 'nao-encontrada' | 'offline' }
+  | { estado: 'ao-vivo'; versao?: number; placar?: Placar }
+  | { estado: 'nao-encontrada' | 'offline' | 'local' }
 
 let ultimaVersao = 0
 
@@ -20,7 +21,9 @@ async function chamar(caminho: string, opcoes?: RequestInit) {
   const corpo = json ? await resposta.json() : null
   // O servidor do Vite não tem a API e responde 404 ou o próprio index.html.
   const semApi = !json && (resposta.status === 200 || resposta.status === 404)
-  return { status: resposta.status, corpo, local: semApi || corpo?.erro === 'nao-configurado' }
+  const local = semApi || corpo?.erro === 'nao-configurado'
+  if (local) console.warn('Sincronização na nuvem desativada.', corpo?.faltando ?? 'Este servidor não tem a API.')
+  return { status: resposta.status, corpo, local }
 }
 
 export async function enviarPlacar(
@@ -42,14 +45,21 @@ export async function enviarPlacar(
   }
 }
 
+/** Só devolve a sessão depois que o servidor confirma ter gravado a sala. */
+export async function criarSala(placar: Placar): Promise<Sessao | 'local' | 'offline'> {
+  for (let tentativa = 0; tentativa < 10; tentativa++) {
+    const sessao = novaSessao()
+    const situacao = await enviarPlacar(sessao, proximaVersao(), placar)
+    if (situacao === 'ao-vivo') return sessao
+    if (situacao !== 'ocupada') return situacao
+  }
+  return 'offline'
+}
+
 export async function buscarPlacar(codigo: string, versao?: number): Promise<Leitura> {
   try {
     const { status, corpo, local } = await chamar(`${codigo}?v=${versao ?? ''}`)
-    if (local) {
-      return carregarSessao()?.codigo === codigo
-        ? { estado: 'local', placar: carregarPlacar() }
-        : { estado: 'nao-encontrada' }
-    }
+    if (local) return { estado: 'local' }
     if (status === 204) return { estado: 'ao-vivo' }
     if (status === 404) return { estado: 'nao-encontrada' }
     if (status === 200 && placarValido(corpo?.placar)) {

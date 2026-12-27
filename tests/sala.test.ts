@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { beforeEach, test } from 'node:test'
 import { GET, PUT } from '../api/sala/[codigo].ts'
-import { buscarPlacar, enviarPlacar, proximaVersao } from '../src/services/salaService.ts'
+import { buscarPlacar, criarSala, enviarPlacar, proximaVersao } from '../src/services/salaService.ts'
 import { PLACAR_INICIAL } from '../src/utils/placar.ts'
 import { codigoValido, novaSessao } from '../src/utils/sala.ts'
 
@@ -27,7 +27,9 @@ const corpo = JSON.stringify({ versao: 1, placar: PLACAR_INICIAL })
 test('API avisa quando o Redis não está configurado', async () => {
   delete process.env.KV_REST_API_URL
   delete process.env.UPSTASH_REDIS_REST_URL
-  assert.equal((await put(corpo)).status, 503)
+  const resposta = await put(corpo)
+  assert.equal(resposta.status, 503)
+  assert.deepEqual(await resposta.json(), { erro: 'nao-configurado', faltando: ['KV_REST_API_URL'] })
 })
 
 test('API recusa código, token e corpo inválidos sem tocar no Redis', async () => {
@@ -70,6 +72,25 @@ test('cliente distingue falta de configuração, sala ocupada e queda do servido
   }
   globalThis.fetch = async () => Response.json({ versao: 1, placar: { nos: 'x' } })
   assert.deepEqual(await buscarPlacar('4821'), { estado: 'offline' })
+})
+
+test('sala só é criada com a confirmação do servidor e troca código ocupado', async () => {
+  const respostas = [Response.json({ erro: 'ocupada' }, { status: 409 }), Response.json({ ok: true })]
+  const urls: string[] = []
+  globalThis.fetch = async (url) => {
+    urls.push(String(url))
+    return respostas.shift()!
+  }
+  const sala = await criarSala(PLACAR_INICIAL)
+  assert.ok(typeof sala === 'object')
+  assert.equal(urls.length, 2)
+  assert.equal(urls[1], `/api/sala/${sala.codigo}`)
+
+  globalThis.fetch = async () => Response.json({ erro: 'nao-configurado' }, { status: 503 })
+  assert.equal(await criarSala(PLACAR_INICIAL), 'local')
+  assert.deepEqual(await buscarPlacar('4821'), { estado: 'local' })
+  globalThis.fetch = async () => Promise.reject(new TypeError('sem rede'))
+  assert.equal(await criarSala(PLACAR_INICIAL), 'offline')
 })
 
 test('sessão nova tem código de 4 dígitos e versões sempre crescem', () => {

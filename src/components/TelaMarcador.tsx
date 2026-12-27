@@ -20,6 +20,8 @@ interface TelaMarcadorProps {
 export function TelaMarcador({ sessao, aoCodigoOcupado, aoSair }: TelaMarcadorProps) {
   const [placar, setPlacar] = useState(carregarPlacar)
   const [conexao, setConexao] = useState<Conexao>('conectando')
+  // O código só aparece depois que o servidor confirma a sala; senão ninguém conseguiria entrar.
+  const [confirmada, setConfirmada] = useState(false)
   const [copiado, setCopiado] = useState('')
   const ganhou = vencedor(placar)
 
@@ -33,8 +35,14 @@ export function TelaMarcador({ sessao, aoCodigoOcupado, aoSair }: TelaMarcadorPr
     async function enviar() {
       const situacao = await enviarPlacar(sessao, versao, placar)
       if (!ativo) return
-      if (situacao === 'ocupada') return aoCodigoOcupado()
+      if (situacao === 'ocupada') {
+        setConfirmada(false)
+        setConexao('conectando')
+        return aoCodigoOcupado()
+      }
       setConexao(situacao)
+      if (situacao === 'ao-vivo') setConfirmada(true)
+      if (situacao === 'local') setConfirmada(false)
       if (situacao === 'offline') espera = setTimeout(enviar, 2000)
     }
     void enviar()
@@ -71,14 +79,13 @@ export function TelaMarcador({ sessao, aoCodigoOcupado, aoSair }: TelaMarcadorPr
     <Pagina
       topo={
         <>
-          {/* Antes da primeira resposta o código ainda pode ser trocado por já estar em uso. */}
-          <p className="text-5xl font-extrabold tracking-widest text-atencao tabular-nums" aria-label={`Código da sala: ${sessao.codigo}`}>
-            {conexao === 'conectando' ? '····' : sessao.codigo}
-          </p>
+          {confirmada && <p className="text-5xl font-extrabold tracking-widest text-atencao tabular-nums" aria-label={`Código da sala: ${sessao.codigo}`}>
+            {sessao.codigo}
+          </p>}
           <Situacao conexao={conexao} />
           <div className="mt-2 flex flex-wrap justify-center gap-2">
-            {opcoesDeCopia.map(({ rotulo, texto }) => (
-              <button key={rotulo} type="button" disabled={conexao === 'conectando'} onClick={() => copiar(rotulo, texto)} className={BOTAO_TOPO}>
+            {confirmada && opcoesDeCopia.map(({ rotulo, texto }) => (
+              <button key={rotulo} type="button" onClick={() => copiar(rotulo, texto)} className={BOTAO_TOPO}>
                 {copiado === rotulo ? 'Copiado!' : rotulo}
               </button>
             ))}

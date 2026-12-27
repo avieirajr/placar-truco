@@ -7,7 +7,7 @@ import type { Sessao } from './types/sala.ts'
 import { codigoValido, novaSessao } from './utils/sala.ts'
 
 function salaDaUrl(): string | null {
-  const codigo = new URLSearchParams(window.location.search).get('sala')
+  const codigo = new URLSearchParams(window.location.search).get('sala')?.trim()
   return codigoValido(codigo) ? codigo : null
 }
 
@@ -26,7 +26,7 @@ export default function App() {
     salvarSessao(nova)
     setSessao(nova)
   }, [])
-  const abrirSala = useCallback(() => mudarSessao(novaSessao()), [mudarSessao])
+  const trocarCodigo = useCallback(() => mudarSessao(novaSessao()), [mudarSessao])
 
   function irPara(codigo: string | null) {
     window.history.pushState(null, '', codigo ? `/?sala=${codigo}` : '/')
@@ -34,6 +34,6 @@ export default function App() {
   }
 
   if (sala) return <TelaEspectador key={sala} codigo={sala} aoSair={() => irPara(null)} />
-  if (sessao) return <TelaMarcador sessao={sessao} aoCodigoOcupado={abrirSala} aoSair={() => mudarSessao(null)} />
-  return <TelaEntrada aoMarcar={abrirSala} aoAcompanhar={irPara} />
+  if (sessao) return <TelaMarcador sessao={sessao} aoCodigoOcupado={trocarCodigo} aoSair={() => mudarSessao(null)} />
+  return <TelaEntrada aoMarcar={mudarSessao} aoAcompanhar={irPara} />
 }

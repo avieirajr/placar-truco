@@ -18,9 +18,18 @@ function responder(corpo: unknown, status = 200): Response {
 
 /** A integração da Vercel cria KV_REST_API_*; o painel da Upstash usa UPSTASH_REDIS_REST_*. */
 function configuracao() {
-  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL
-  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN
   return url && token ? { url, token } : null
+}
+
+/** Só os nomes, para o diagnóstico; os valores nunca saem do servidor. */
+function variaveisFaltando(): string[] {
+  const { env } = process
+  return [
+    ...(env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL ? [] : ['KV_REST_API_URL']),
+    ...(env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN ? [] : ['KV_REST_API_TOKEN']),
+  ]
 }
 
 async function redis(...comando: string[]): Promise<unknown> {
@@ -38,7 +47,7 @@ async function redis(...comando: string[]): Promise<unknown> {
 }
 
 async function atender(request: Request, acao: (chave: string, url: URL) => Promise<Response>): Promise<Response> {
-  if (!configuracao()) return responder({ erro: 'nao-configurado' }, 503)
+  if (!configuracao()) return responder({ erro: 'nao-configurado', faltando: variaveisFaltando() }, 503)
   const url = new URL(request.url)
   const codigo = url.pathname.split('/').pop() ?? ''
   if (!/^\d{4}$/.test(codigo)) return responder({ erro: 'codigo-invalido' }, 400)
